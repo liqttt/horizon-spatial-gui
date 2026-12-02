@@ -488,14 +488,13 @@ impl SpatialRuntime {
 
                 let yaw = self.anchored_yaw + self.parallax_yaw;
                 let pitch = (self.anchored_pitch + self.parallax_pitch).clamp(-89.0, 89.0);
-                let pos = vanilla_pos;
+                let pos = self.eye_pos;
                 self.cam_target_pos = self.eye_pos;
                 self.last_cam_pos = pos;
                 self.last_cam_offset = [0.0, 0.0, 0.0];
                 self.last_cam_yaw = yaw;
                 self.last_cam_pitch = pitch;
-                let desired = self.saved_camera_type.unwrap_or(CameraType::FirstPerson);
-                return Some((pos, yaw, pitch, desired));
+                return Some((pos, yaw, pitch, CameraType::FirstPerson));
             }
 
             // Third-person over-the-shoulder view (faithful to CameraMixin.java:260-290)
@@ -656,6 +655,9 @@ impl SpatialRuntime {
     fn build_world_plane(&self, gui_w: f32, gui_h: f32) -> WorldPlane {
         let aspect = gui_w.max(1.0) / gui_h.max(1.0);
         let tan_half_fovy = (self.fov_deg.clamp(20.0, 120.0).to_radians() * 0.5).tan();
+        // Keep perceived screen size consistent when FOV changes (e.g. underwater zoom)
+        const BASE_TAN_HALF_70: f32 = 0.700_207_5;
+        let fov_scale = (tan_half_fovy / BASE_TAN_HALF_70).clamp(0.55, 1.45);
 
         let dur_s = (self.config.transition_ms / 1000.0).max(0.01);
         let open_t = self
@@ -681,7 +683,7 @@ impl SpatialRuntime {
                 self.cam_target_pos[1] + (look[1] * dist) as f64,
                 self.cam_target_pos[2] + (look[2] * dist) as f64,
             ];
-            let scale = self.config.fp_screen_scale * lerp_f32(0.55, 1.0, eased);
+            let scale = self.config.fp_screen_scale * fov_scale * lerp_f32(0.55, 1.0, eased);
             // Negate anchored_pitch because the plane faces back toward the camera (yaw + ~180°).
             (c, base_yaw + self.config.fp_screen_yaw_offset, -self.anchored_pitch, scale)
         } else {
@@ -695,7 +697,7 @@ impl SpatialRuntime {
                 self.cam_target_pos[1] + self.config.screen_height_offset as f64,
                 self.cam_target_pos[2] + (cy * self.config.screen_distance + sy * side) as f64,
             ];
-            let scale = self.config.screen_scale * lerp_f32(0.55, 1.0, eased);
+            let scale = self.config.screen_scale * fov_scale * lerp_f32(0.55, 1.0, eased);
             (
                 c,
                 base_yaw + self.config.screen_yaw_offset,

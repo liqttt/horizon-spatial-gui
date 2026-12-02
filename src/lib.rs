@@ -349,11 +349,8 @@ impl Hooks for SpatialGuiMod {
     fn camera_pose(&self, host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
         let fov = host.camera().map(|c| c.fov_degrees).unwrap_or(70.0);
         let cur_type = host.camera_type();
-        let is_singleplayer = host
-            .client_session()
-            .client_server()
-            .is_some_and(|s| s.integrated_local && s.address.is_none());
         let level = host.local_player().and_then(|p| p.level(host));
+        let allow_tp = level.is_some();
         let override_res = match runtime().lock() {
             Ok(mut rt) => rt.compute_camera_pose(
                 event.partial,
@@ -362,7 +359,7 @@ impl Hooks for SpatialGuiMod {
                 event.pitch,
                 cur_type,
                 fov,
-                is_singleplayer,
+                allow_tp,
                 |from, to| clip_camera_position(host, level, from, to),
             ),
             Err(_) => return,
