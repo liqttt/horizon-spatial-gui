@@ -350,7 +350,7 @@ impl Hooks for SpatialGuiMod {
         let fov = host.camera().map(|c| c.fov_degrees).unwrap_or(70.0);
         let cur_type = host.camera_type();
         let level = host.local_player().and_then(|p| p.level(host));
-        let allow_tp = level.is_some();
+        let allow_tp = level.is_some() && is_singleplayer_session(host);
         let override_res = match runtime().lock() {
             Ok(mut rt) => rt.compute_camera_pose(
                 event.partial,
@@ -452,4 +452,15 @@ pub fn active_plane() -> Option<(math::WorldPlane, f32, f32, bool, bool)> {
             rt.config.drop_shadow,
         )
     })
+}
+
+/// Returns `true` only for a local integrated singleplayer world (no remote server address).
+pub(crate) fn is_singleplayer_server(integrated_local: bool, has_address: bool) -> bool {
+    integrated_local && !has_address
+}
+
+fn is_singleplayer_session(host: &dyn ClientHost) -> bool {
+    host.client_session()
+        .client_server()
+        .is_some_and(|s| is_singleplayer_server(s.integrated_local, s.address.is_some()))
 }

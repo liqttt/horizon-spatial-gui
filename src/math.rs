@@ -803,11 +803,17 @@ mod tests {
 
     #[test]
     fn multiplayer_keeps_camera_position_override_off() {
+        assert!(crate::is_singleplayer_server(true, false));
+        assert!(!crate::is_singleplayer_server(false, true));
+        assert!(!crate::is_singleplayer_server(true, true));
+        assert!(!crate::is_singleplayer_server(false, false));
+
         let mut rt = SpatialRuntime::default();
         rt.config.enabled = true;
         rt.config.view_mode = ViewMode::ThirdPerson;
         let vanilla_pos = [10.0, 65.62, -20.0];
         rt.record_camera_view(true, vanilla_pos, 1.62, [0.0, 5.0]);
+        let allow_tp = crate::is_singleplayer_server(false, true);
         let (pos, _, _, cam_type) = rt
             .compute_camera_pose(
                 1.0,
@@ -816,7 +822,7 @@ mod tests {
                 5.0,
                 CameraType::FirstPerson,
                 70.0,
-                false,
+                allow_tp,
                 |_from, to| to,
             )
             .expect("override");
