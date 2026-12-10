@@ -1,6 +1,6 @@
 id = "spatial_gui"
 name = "Spatial GUI"
-version = "0.1.0"
+version = "0.1.1"
 description = "Renders inventory and container screens as a 3D plane in the world with smooth third-person over-the-shoulder camera transitions. Horizon Rust port of Spatial GUI (MIT)."
 authors = ["liqttt"]
 license = "MIT"

@@ -402,19 +402,7 @@ impl Hooks for SpatialGuiMod {
     }
 }
 
-/// Called from `perspective::Game::camera_view` (`RETURN` mixin).
-pub fn on_camera_view(
-    is_container: bool,
-    eye_pos: [f64; 3],
-    eye_height: f32,
-    eye_rot: [f32; 2],
-) {
-    if let Ok(mut rt) = runtime().lock() {
-        rt.record_camera_view(is_container, eye_pos, eye_height, eye_rot);
-    }
-}
-
-/// Called from `Game::hud` (`HEAD` mixin) to build the world plane and re-project `game.cursor`.
+/// Called from `Game::hud_into` (`HEAD` mixin) to build the world plane and re-project `game.cursor`.
 pub fn on_hud_head(
     is_container_screen: bool,
     gui_w: f32,
