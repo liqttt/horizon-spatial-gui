@@ -11,6 +11,7 @@ pub struct GuiVert {
     pub color: u32,
     pub depth: f32,
     pub glint_uv: [f32; 2],
+    pub cit_tint: u32,
     pub text: u32,
 }
 
@@ -92,6 +93,7 @@ fn bilerp_vert(q: &[GuiVert; 4], u: f32, v: f32) -> GuiVert {
         color: lerp_color(top_col, bot_col, v),
         depth: lerp_f32(lerp_f32(q[0].depth, q[1].depth, u), lerp_f32(q[3].depth, q[2].depth, u), v),
         glint_uv: [lerp_f32(top_guv[0], bot_guv[0], v), lerp_f32(top_guv[1], bot_guv[1], v)],
+        cit_tint: q[0].cit_tint,
         text: q[0].text,
     }
 }
@@ -315,6 +317,7 @@ mod tests {
             color: u32::MAX,
             depth: 0.0,
             glint_uv: [0.0, 0.0],
+            cit_tint: u32::MAX,
             text: 0,
         };
         let v0 = v(x, y, 0.0, 0.0);

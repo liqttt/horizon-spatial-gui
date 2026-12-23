@@ -8,8 +8,8 @@ fn hud_head(game: &mut Game<'_>, size: [u32; 2]) {
         && game.book.is_none();
     let gui = HudBatch::new(size, game.settings.gui_scale_inputs());
     if let ::core::option::Option::Some(mapped) =
-        mod_spatial_gui::on_hud_head(is_container, gui.width, gui.height, game.cursor)
+        mod_spatial_gui::on_hud_head(is_container, gui.width, gui.height, game.cursor.input())
     {
-        game.cursor = mapped;
+        game.cursor.position = (f64::from(mapped.0), f64::from(mapped.1));
     }
 }

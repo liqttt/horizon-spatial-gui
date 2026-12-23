@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Horizon Native Mod (Minecraft: Java Edition 26.3 — Rust)</strong> · MIT License
+  <strong>Horizon Native Mod (Minecraft: Java Edition 26.4.1 — Rust)</strong> · MIT License
 </p>
 
 ---
@@ -71,7 +71,7 @@ This mod uses `#![deny(unsafe_code)]`, makes **zero network requests**, collects
 
 - **`mod_api::Hooks`:** `camera_pose`, `menu_background`, `screen_transparent_background`, `screen_opening`, `screen_closing`, `setting_changed`, `client_tick_post`.
 - **`[[native.mixin]]` targets:**
-  1. `horizon_client::game::Game<'_>::hud_into` (`HEAD` — `src/mixins/hud_head.rs`)
+  1. `horizon_client::game::hud::Game::hud_into` (`HEAD` — `src/mixins/hud_head.rs`)
   2. `horizon_client::game::titles::Game<'_>::draw_saving_indicator` (`HEAD` — `src/mixins/hud_transform.rs`)
   3. `horizon_client::game::inventory_input::Game<'_>::inventory_drag_move` (`HEAD` — `src/mixins/cursor_map.rs`)
 

@@ -1,6 +1,6 @@
 id = "spatial_gui"
 name = "Spatial GUI"
-version = "0.1.2"
+version = "0.1.3"
 description = "Renders inventory and container screens as a 3D plane in the world with smooth third-person over-the-shoulder camera transitions. Horizon Rust port of Spatial GUI (MIT)."
 authors = ["liqttt"]
 license = "MIT"
@@ -12,13 +12,13 @@ side = "client"
 capabilities = ["registries"]
 
 [native]
-game = "26.3"
-horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
-mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+game = "26.4.1"
+horizon = "fe2aeab55844548807f4d4569ef6d4eae54906b1"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
 
 [[native.mixin]]
 id = "spatial_hud_head"
-target = "horizon_client::game::Game<'_>::hud_into"
+target = "horizon_client::game::hud::Game::hud_into"
 kind = "HEAD"
 helper = "src/mixins/hud_head.rs"
 bindings = [
@@ -28,7 +28,7 @@ bindings = [
 
 [[native.mixin]]
 id = "spatial_hud_transform"
-target = "horizon_client::game::titles::Game<'_>::draw_saving_indicator"
+target = "horizon_client::game::titles::Game::draw_saving_indicator"
 kind = "HEAD"
 helper = "src/mixins/hud_transform.rs"
 bindings = [
@@ -37,7 +37,7 @@ bindings = [
 
 [[native.mixin]]
 id = "spatial_cursor_map"
-target = "horizon_client::game::inventory_input::Game<'_>::inventory_drag_move"
+target = "horizon_client::game::inventory_input::Game::inventory_drag_move"
 kind = "HEAD"
 helper = "src/mixins/cursor_map.rs"
 bindings = [

@@ -18,6 +18,7 @@ fn hud_transform(batch: &mut HudBatch) {
             color: v.color,
             depth: v.depth,
             glint_uv: v.glint_uv,
+            cit_tint: v.cit_tint,
             text: v.text,
         })
         .collect();
@@ -60,6 +61,7 @@ fn hud_transform(batch: &mut HudBatch) {
             color: v.color,
             depth: v.depth,
             glint_uv: v.glint_uv,
+            cit_tint: v.cit_tint,
             text: v.text,
         })
         .collect();
