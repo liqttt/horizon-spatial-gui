@@ -14,7 +14,7 @@ use mod_api::{
     self, CameraPoseEvent, ClientHost, ClientTickPostEvent, ClipBlock, ClipFluid, Flow, Hooks,
     KeyConflictContext, KeyRegistration, MenuBackgroundEvent, Registrar, RegistrationContext,
     ScreenClosingEvent, ScreenOpening, ScreenOpeningEvent, ScreenTransparentBackgroundEvent,
-    SettingChangedEvent, SettingSpec,
+    SettingChangedEvent, SettingSpec, SettingValue,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -59,6 +59,79 @@ fn clip_camera_position(
 #[derive(Default)]
 struct SpatialGuiMod;
 
+enum Field {
+    Toggle(fn(&mut SpatialConfig) -> &mut bool),
+    /// `[min, max, step]` and the field it edits.
+    Range([f64; 3], fn(&mut SpatialConfig) -> &mut f32),
+}
+
+/// One row of the config page. Its default comes from `SpatialConfig::default()`.
+struct Setting {
+    key: &'static str,
+    category: &'static str,
+    field: Field,
+}
+
+impl Setting {
+    const fn toggle(
+        key: &'static str,
+        category: &'static str,
+        field: fn(&mut SpatialConfig) -> &mut bool,
+    ) -> Self {
+        Self { key, category, field: Field::Toggle(field) }
+    }
+
+    const fn range(
+        key: &'static str,
+        category: &'static str,
+        bounds: [f64; 3],
+        field: fn(&mut SpatialConfig) -> &mut f32,
+    ) -> Self {
+        Self { key, category, field: Field::Range(bounds, field) }
+    }
+}
+
+/// Every setting after `enabled` and `view_mode`, in the order the config page shows them.
+const SETTINGS: &[Setting] = &[
+    Setting::toggle("auto_scale_fov", "general", |c| &mut c.auto_scale_fov),
+    Setting::toggle("subdivide", "general", |c| &mut c.subdivide),
+    Setting::toggle("remove_backdrop", "appearance", |c| &mut c.remove_backdrop),
+    Setting::toggle("drop_shadow", "appearance", |c| &mut c.drop_shadow),
+    Setting::toggle("mirror_third_person", "third_person", |c| &mut c.mirror_third_person),
+    Setting::range("camera_distance", "third_person", [0.5, 6.0, 0.05], |c| &mut c.camera_distance),
+    Setting::range("camera_side_offset", "third_person", [-4.0, 4.0, 0.05], |c| &mut c.camera_side_offset),
+    Setting::range("camera_height_offset", "third_person", [-1.0, 4.0, 0.05], |c| &mut c.camera_height_offset),
+    Setting::range("camera_orbit_yaw", "third_person", [-180.0, 180.0, 1.0], |c| &mut c.camera_orbit_yaw),
+    Setting::range("camera_target_pitch", "third_person", [-90.0, 90.0, 1.0], |c| &mut c.camera_target_pitch),
+    Setting::range("screen_distance", "third_person", [0.5, 8.0, 0.05], |c| &mut c.screen_distance),
+    Setting::range("screen_side_offset", "third_person", [-4.0, 4.0, 0.05], |c| &mut c.screen_side_offset),
+    Setting::range("screen_height_offset", "third_person", [-3.0, 3.0, 0.05], |c| &mut c.screen_height_offset),
+    Setting::range("screen_yaw_offset", "third_person", [0.0, 360.0, 1.0], |c| &mut c.screen_yaw_offset),
+    Setting::range("screen_pitch_offset", "third_person", [-90.0, 90.0, 1.0], |c| &mut c.screen_pitch_offset),
+    Setting::range("screen_scale", "third_person", [0.5, 8.0, 0.05], |c| &mut c.screen_scale),
+    Setting::range("parallax_yaw", "third_person", [0.0, 1.0, 0.01], |c| &mut c.parallax_yaw),
+    Setting::range("parallax_pitch", "third_person", [0.0, 1.0, 0.01], |c| &mut c.parallax_pitch),
+    Setting::range("fp_screen_distance", "first_person", [0.5, 5.0, 0.05], |c| &mut c.fp_screen_distance),
+    Setting::range("fp_screen_scale", "first_person", [0.5, 6.0, 0.05], |c| &mut c.fp_screen_scale),
+    Setting::range("fp_screen_yaw_offset", "first_person", [120.0, 240.0, 1.0], |c| &mut c.fp_screen_yaw_offset),
+    Setting::range("fp_parallax_yaw", "first_person", [0.0, 1.0, 0.01], |c| &mut c.fp_parallax_yaw),
+    Setting::range("fp_parallax_pitch", "first_person", [0.0, 1.0, 0.01], |c| &mut c.fp_parallax_pitch),
+    Setting::range("transition_ms", "animations", [50.0, 1500.0, 10.0], |c| &mut c.transition_ms),
+    Setting::range("open_animation_ms", "animations", [50.0, 1000.0, 10.0], |c| &mut c.open_animation_ms),
+    Setting::range("open_start_scale", "animations", [1.0, 100.0, 1.0], |c| &mut c.open_start_scale),
+];
+
+fn label(key: &str) -> String {
+    format!("{MOD_ID}.setting.{key}")
+}
+
+fn register_setting(registrar: &mut dyn Registrar, category: &str, spec: SettingSpec) {
+    let key = spec.key.clone();
+    let tooltip = format!("{}.tooltip", label(&key));
+    let _ = registrar.register_setting(spec.tooltip(&tooltip));
+    let _ = registrar.categorize_setting(&key, &format!("{MOD_ID}.category.{category}"));
+}
+
 fn sync_all_settings(host: &dyn ClientHost, cfg: &mut SpatialConfig) {
     if let Some(v) = host.setting_bool("enabled") {
         cfg.enabled = v;
@@ -66,227 +139,66 @@ fn sync_all_settings(host: &dyn ClientHost, cfg: &mut SpatialConfig) {
     if let Some(v) = host.setting_choice("view_mode") {
         cfg.view_mode = ViewMode::from_choice(v);
     }
-    if let Some(v) = host.setting_bool("mirror_third_person") {
-        cfg.mirror_third_person = v;
-    }
-    if let Some(v) = host.setting_bool("remove_backdrop") {
-        cfg.remove_backdrop = v;
-    }
-    if let Some(v) = host.setting_bool("drop_shadow") {
-        cfg.drop_shadow = v;
-    }
-    if let Some(v) = host.setting_bool("subdivide") {
-        cfg.subdivide = v;
-    }
-    if let Some(v) = host.setting_f64("camera_distance") {
-        cfg.camera_distance = v as f32;
-    }
-    if let Some(v) = host.setting_f64("camera_side_offset") {
-        cfg.camera_side_offset = v as f32;
-    }
-    if let Some(v) = host.setting_f64("camera_height_offset") {
-        cfg.camera_height_offset = v as f32;
-    }
-    if let Some(v) = host.setting_f64("screen_distance") {
-        cfg.screen_distance = v as f32;
-    }
-    if let Some(v) = host.setting_f64("screen_side_offset") {
-        cfg.screen_side_offset = v as f32;
-    }
-    if let Some(v) = host.setting_f64("screen_height_offset") {
-        cfg.screen_height_offset = v as f32;
-    }
-    if let Some(v) = host.setting_f64("screen_yaw_offset") {
-        cfg.screen_yaw_offset = v as f32;
-    }
-    if let Some(v) = host.setting_f64("screen_scale") {
-        cfg.screen_scale = v as f32;
-    }
-    if let Some(v) = host.setting_f64("transition_ms") {
-        cfg.transition_ms = v as f32;
-    }
-    if let Some(v) = host.setting_f64("fp_screen_distance") {
-        cfg.fp_screen_distance = v as f32;
-    }
-    if let Some(v) = host.setting_f64("fp_screen_scale") {
-        cfg.fp_screen_scale = v as f32;
-    }
-    if let Some(v) = host.setting_f64("fp_screen_yaw_offset") {
-        cfg.fp_screen_yaw_offset = v as f32;
+    for setting in SETTINGS {
+        match setting.field {
+            Field::Toggle(field) => {
+                if let Some(v) = host.setting_bool(setting.key) {
+                    *field(cfg) = v;
+                }
+            }
+            Field::Range(_, field) => {
+                if let Some(v) = host.setting_f64(setting.key) {
+                    *field(cfg) = v as f32;
+                }
+            }
+        }
     }
 }
 
 #[mod_api::horizon_mod]
 impl Hooks for SpatialGuiMod {
     fn register(&self, registrar: &mut dyn Registrar, _cx: &RegistrationContext) {
-        let _ = registrar.register_setting(
-            SettingSpec::toggle("enabled", "spatial_gui.setting.enabled", false)
-                .tooltip("spatial_gui.setting.enabled.tooltip"),
+        let mut defaults = SpatialConfig::default();
+        register_setting(
+            registrar,
+            "general",
+            SettingSpec::toggle("enabled", label("enabled"), defaults.enabled),
         );
-        let _ = registrar.register_setting(
+        register_setting(
+            registrar,
+            "general",
             SettingSpec::choice(
                 "view_mode",
-                "spatial_gui.setting.view_mode",
+                label("view_mode"),
                 [
                     "spatial_gui.view_mode.third_person",
                     "spatial_gui.view_mode.first_person",
                 ],
                 0,
-            )
-            .tooltip("spatial_gui.setting.view_mode.tooltip"),
+            ),
         );
-        let _ = registrar.register_setting(
-            SettingSpec::toggle(
-                "mirror_third_person",
-                "spatial_gui.setting.mirror_third_person",
-                false,
-            )
-            .tooltip("spatial_gui.setting.mirror_third_person.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::toggle("remove_backdrop", "spatial_gui.setting.remove_backdrop", true)
-                .tooltip("spatial_gui.setting.remove_backdrop.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::toggle("drop_shadow", "spatial_gui.setting.drop_shadow", true)
-                .tooltip("spatial_gui.setting.drop_shadow.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "camera_distance",
-                "spatial_gui.setting.camera_distance",
-                0.5,
-                6.0,
-                0.05,
-                1.7,
-            )
-            .tooltip("spatial_gui.setting.camera_distance.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "camera_side_offset",
-                "spatial_gui.setting.camera_side_offset",
-                -4.0,
-                4.0,
-                0.05,
-                -1.2,
-            )
-            .tooltip("spatial_gui.setting.camera_side_offset.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "camera_height_offset",
-                "spatial_gui.setting.camera_height_offset",
-                -1.0,
-                4.0,
-                0.05,
-                1.5,
-            )
-            .tooltip("spatial_gui.setting.camera_height_offset.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "screen_distance",
-                "spatial_gui.setting.screen_distance",
-                0.5,
-                8.0,
-                0.05,
-                2.5,
-            )
-            .tooltip("spatial_gui.setting.screen_distance.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "screen_side_offset",
-                "spatial_gui.setting.screen_side_offset",
-                -4.0,
-                4.0,
-                0.05,
-                -0.6,
-            )
-            .tooltip("spatial_gui.setting.screen_side_offset.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "screen_height_offset",
-                "spatial_gui.setting.screen_height_offset",
-                -3.0,
-                3.0,
-                0.05,
-                -0.4,
-            )
-            .tooltip("spatial_gui.setting.screen_height_offset.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "screen_yaw_offset",
-                "spatial_gui.setting.screen_yaw_offset",
-                0.0,
-                360.0,
-                1.0,
-                160.0,
-            )
-            .tooltip("spatial_gui.setting.screen_yaw_offset.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "screen_scale",
-                "spatial_gui.setting.screen_scale",
-                0.5,
-                8.0,
-                0.05,
-                3.5,
-            )
-            .tooltip("spatial_gui.setting.screen_scale.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "transition_ms",
-                "spatial_gui.setting.transition_ms",
-                50.0,
-                1500.0,
-                10.0,
-                300.0,
-            )
-            .tooltip("spatial_gui.setting.transition_ms.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::toggle("subdivide", "spatial_gui.setting.subdivide", true)
-                .tooltip("spatial_gui.setting.subdivide.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "fp_screen_distance",
-                "spatial_gui.setting.fp_screen_distance",
-                0.5,
-                5.0,
-                0.05,
-                1.35,
-            )
-            .tooltip("spatial_gui.setting.fp_screen_distance.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "fp_screen_scale",
-                "spatial_gui.setting.fp_screen_scale",
-                0.5,
-                6.0,
-                0.05,
-                2.35,
-            )
-            .tooltip("spatial_gui.setting.fp_screen_scale.tooltip"),
-        );
-        let _ = registrar.register_setting(
-            SettingSpec::range(
-                "fp_screen_yaw_offset",
-                "spatial_gui.setting.fp_screen_yaw_offset",
-                120.0,
-                240.0,
-                1.0,
-                172.0,
-            )
-            .tooltip("spatial_gui.setting.fp_screen_yaw_offset.tooltip"),
-        );
+        for setting in SETTINGS {
+            let label = label(setting.key);
+            let spec = match setting.field {
+                Field::Toggle(field) => {
+                    SettingSpec::toggle(setting.key, &label, *field(&mut defaults))
+                }
+                Field::Range([min, max, step], field) => {
+                    // Round off the f32 noise, so 1.7 stays 1.7.
+                    let default = (f64::from(*field(&mut defaults)) * 1000.0).round() / 1000.0;
+                    SettingSpec::range(setting.key, &label, min, max, step, default)
+                }
+            };
+            register_setting(registrar, setting.category, spec);
+            // First-person rows always show: multiplayer uses them in Third Person mode too.
+            if setting.category == "third_person" {
+                let _ = registrar.show_setting_when_choice(
+                    setting.key,
+                    "view_mode",
+                    SettingValue::Choice(ViewMode::ThirdPerson as _),
+                );
+            }
+        }
 
         registrar.register_key_mapping(
             KeyRegistration::new("toggle", "key.keyboard.f8")
@@ -451,4 +363,29 @@ fn is_singleplayer_session(host: &dyn ClientHost) -> bool {
     host.client_session()
         .client_server()
         .is_some_and(|s| is_singleplayer_server(s.integrated_local, s.address.is_some()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_setting_has_text_and_a_default_in_range() {
+        let lang = include_str!("../assets/spatial_gui/lang/en_us.json");
+        let mut defaults = SpatialConfig::default();
+        for setting in SETTINGS {
+            let label = label(setting.key);
+            for key in [
+                label.clone(),
+                format!("{label}.tooltip"),
+                format!("{MOD_ID}.category.{}", setting.category),
+            ] {
+                assert!(lang.contains(&format!("\"{key}\":")), "missing text: {key}");
+            }
+            if let Field::Range([min, max, _], field) = setting.field {
+                let default = f64::from(*field(&mut defaults));
+                assert!((min..=max).contains(&default), "{}: {default}", setting.key);
+            }
+        }
+    }
 }
