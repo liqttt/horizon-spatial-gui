@@ -111,8 +111,8 @@ fn project_shadow_vert(plane: &WorldPlane, mut v: GuiVert) -> GuiVert {
     if let Some((px, py)) = plane.project_shadow(v.pos[0], v.pos[1]) {
         v.pos = [px, py];
     }
-    // Preserve UV silhouette (so tabs/rounded corners match!) and tint black at ~40% alpha.
-    let alpha = ((v.color >> 24) & 0xFF) * 100 / 255;
+    // Preserve UV silhouette (so tabs/rounded corners match!) and tint black at the original's 120/255 alpha.
+    let alpha = ((v.color >> 24) & 0xFF) * 120 / 255;
     v.color = alpha << 24;
     v
 }

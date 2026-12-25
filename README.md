@@ -35,7 +35,7 @@ Keeps your normal first-person perspective and hand visible while projecting the
 ## Features
 
 - **World-Space 3D GUI Plane:** Projects inventory, creative, and container screens (chests, furnaces, smokers, crafting tables, workstations) into 3D world space using Horizon's active camera `View × Projection` matrix.
-- **Smooth Third-Person Camera Swing:** Automatically transitions (`easeOutCubic`) to an over-the-shoulder view showing your 3D player model beside the menu, and smoothly returns to your original camera mode when closed.
+- **Smooth Third-Person Camera Swing:** Automatically transitions (`easeInOutSine`) to an over-the-shoulder view showing your 3D player model beside the menu, and smoothly returns to your original camera mode when closed.
 - **First-Person Mode:** Optional first-person 3D floating UI mode with dedicated distance, scale, and yaw angle sliders.
 - **Analytic Ray-Plane Cursor Mapping:** Mouse coordinates are analytically unprojected onto the 3D plane every frame so slot clicks, drags, shift-clicks, and tooltips align accurately.
 - **Clean World & 3D Drop Shadow:** Clears the dark screen tint and background blur while rendering a subtle 3D silhouette shadow behind the floating UI panel.
@@ -48,6 +48,8 @@ Keeps your normal first-person perspective and hand visible while projecting the
 
 ## Configuration (`Options → Mods → Spatial GUI → Config`)
 
+Settings are grouped into General, Appearance, Third Person, First Person, and Animations. The Third Person group is hidden while **Camera View Mode** is `First Person`.
+
 | Setting | Default | Description |
 | --- | --- | --- |
 | **Enable Spatial GUI** | `false` | Master toggle for 3D world-space GUI rendering (press `F8` in-game or toggle in mod settings). |
@@ -57,10 +59,16 @@ Keeps your normal first-person perspective and hand visible while projecting the
 | **3D Drop Shadow** | `true` | Draws a subtle floating shadow behind the 3D panel. |
 | **3P Camera Distance / Side / Height** | `1.7 / -1.2 / 1.5` | Controls third-person camera placement around your player. |
 | **3P Screen Distance / Side / Height** | `2.5 / -0.6 / -0.4` | Controls floating GUI placement in third-person mode. |
-| **3P Screen Angle (Yaw)** | `160°` | `180°` faces straight ahead; `<180°` angles right; `>180°` (e.g. `205°`) angles left toward your player. |
+| **3P Screen Angle (Yaw)** | `160°` | `180°` faces straight back; `<180°` turns toward your player; `>180°` turns away. |
 | **3P Screen Scale** | `3.5` | World-space scale of the floating GUI in third-person mode. |
-| **1P Screen Distance / Scale / Angle** | `1.35 / 2.35 / 172°` | Controls distance, scale, and yaw angle in first-person mode. |
-| **Camera Transition (ms)** | `300` | Duration of camera swing and open/close animations. |
+| **3P Camera Orbit / Pitch** | `0° / 10°` | Rotates the camera around your player and sets how far it looks down. |
+| **3P Screen Tilt (Pitch)** | `0°` | Tilts the floating GUI up or down in third-person mode. |
+| **3P Mouse Look (Horizontal / Vertical)** | `0.1 / 0.03` | How far the camera follows the cursor in third-person mode. |
+| **1P Screen Distance / Scale / Angle** | `1.5 / 1.8 / 180°` | Controls distance, scale, and yaw angle in first-person mode. |
+| **1P Mouse Look (Horizontal / Vertical)** | `0.4 / 0.12` | How far the view follows the cursor in first-person mode. |
+| **Camera Transition (ms)** | `300` | Duration of the camera swing. |
+| **Screen Open Animation (ms) / Start Size (%)** | `300 / 75` | Duration and starting size of the GUI's opening animation. |
+| **Scale With FOV** | `true` | Adjusts the screen size and third-person camera to your field of view. |
 | **Subdivide Large Quads** | `true` | Subdivides large panels to prevent perspective UV warping. |
 
 ---
