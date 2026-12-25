@@ -19,16 +19,16 @@
 ### Third-Person Over-the-Shoulder Mode
 Your camera smoothly swings behind and beside your player model while the opened container or inventory floats in 3D world space with a subtle drop shadow.
 
-| Smoker | Chest | Crafting Table |
+| Chest | Furnace | Creative Inventory |
 | :---: | :---: | :---: |
-| ![Third Person Smoker](screenshots/third_person_smoker.jpg) | ![Third Person Chest](screenshots/third_person_chest.jpg) | ![Third Person Crafting](screenshots/third_person_crafting.jpg) |
+| ![Third Person Chest](screenshots/third_person_chest.jpg) | ![Third Person Furnace](screenshots/third_person_furnace.jpg) | ![Third Person Creative](screenshots/third_person_creative.jpg) |
 
 ### First-Person Mode
 Keeps your normal first-person perspective and hand visible while projecting the opened UI directly in front of you in 3D space.
 
-| Chest | Crafting Table | Smoker |
+| Chest | Furnace | Creative Inventory |
 | :---: | :---: | :---: |
-| ![First Person Chest](screenshots/first_person_chest.jpg) | ![First Person Crafting](screenshots/first_person_crafting.jpg) | ![First Person Smoker](screenshots/first_person_smoker.jpg) |
+| ![First Person Chest](screenshots/first_person_chest.jpg) | ![First Person Furnace](screenshots/first_person_furnace.jpg) | ![First Person Creative](screenshots/first_person_creative.jpg) |
 
 ---
 
