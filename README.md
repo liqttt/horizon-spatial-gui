@@ -48,12 +48,14 @@ Keeps your normal first-person perspective and hand visible while projecting the
 
 ## Configuration (`Options → Mods → Spatial GUI → Config`)
 
-Settings are grouped into General, Appearance, Third Person, First Person, and Animations. The Third Person group is hidden while **Camera View Mode** is `First Person`.
+Settings are grouped into General, Appearance, Third Person, Player Model, First Person, and Animations. The Third Person and Player Model groups are hidden while **Camera View Mode** is `First Person`.
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | **Enable Spatial GUI** | `false` | Master toggle for 3D world-space GUI rendering (press `F8` in-game or toggle in mod settings). |
 | **Camera View Mode** | `Third Person` | Switch between `Third Person` (over-the-shoulder) and `First Person`. |
+| **Preset** | `None` | Lays ready-made values over your settings without changing them: `Instant` (no animations or mouse look) or `Facing Camera` (your player turns to face you). |
+| **Use for Inventory / Containers** | `true / true` | Chooses which screens are shown in 3D. |
 | **Mirror Third Person Side** | `false` | Flips the third-person camera and floating GUI to the opposite side. |
 | **Clear World Backdrop & Blur** | `true` | Removes dark tint and background blur behind the 3D GUI. |
 | **3D Drop Shadow** | `true` | Draws a subtle floating shadow behind the 3D panel. |
@@ -64,6 +66,11 @@ Settings are grouped into General, Appearance, Third Person, First Person, and A
 | **3P Camera Orbit / Pitch** | `0° / 10°` | Rotates the camera around your player and sets how far it looks down. |
 | **3P Screen Tilt (Pitch)** | `0°` | Tilts the floating GUI up or down in third-person mode. |
 | **3P Mouse Look (Horizontal / Vertical)** | `0.1 / 0.03` | How far the camera follows the cursor in third-person mode. |
+| **3P Elytra Side / Height Offset** | `-0.5 / -0.4` | Extra camera and GUI offset while gliding. |
+| **Turn Player Toward Screen** | `true` | Turns your player model toward the GUI, with the head following the cursor. Only visible to you. |
+| **Body / Head Turn** | `20° / 30°` | How far the body and head turn toward the GUI. |
+| **Head Follow (Horizontal / Vertical)** | `40° / 25°` | How far the head follows the cursor. **Mirror Head Movement** flips it sideways. |
+| **1P Screen Side / Height / Tilt** | `0 / 0 / 0°` | Moves and tilts the floating GUI in first-person mode. |
 | **1P Screen Distance / Scale / Angle** | `1.5 / 1.8 / 180°` | Controls distance, scale, and yaw angle in first-person mode. |
 | **1P Mouse Look (Horizontal / Vertical)** | `0.4 / 0.12` | How far the view follows the cursor in first-person mode. |
 | **Camera Transition (ms)** | `300` | Duration of the camera swing. |
@@ -77,7 +84,7 @@ Settings are grouped into General, Appearance, Third Person, First Person, and A
 
 This mod uses `#![deny(unsafe_code)]`, makes **zero network requests**, collects **no telemetry**, and performs **no unauthorized file access**.
 
-- **`mod_api::Hooks`:** `camera_pose`, `menu_background`, `screen_transparent_background`, `screen_opening`, `screen_closing`, `setting_changed`, `client_tick_post`.
+- **`mod_api::Hooks`:** `camera_pose`, `menu_background`, `screen_transparent_background`, `screen_opening`, `screen_closing`, `setting_changed`, `client_tick_post`, `set_player_pose`.
 - **`[[native.mixin]]` targets:**
   1. `horizon_client::game::hud::Game::hud_into` (`HEAD` — `src/mixins/hud_head.rs`)
   2. `horizon_client::game::titles::Game<'_>::draw_saving_indicator` (`HEAD` — `src/mixins/hud_transform.rs`)

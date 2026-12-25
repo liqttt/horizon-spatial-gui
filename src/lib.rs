@@ -9,12 +9,12 @@
 pub mod math;
 pub mod transform;
 
-use math::{SpatialConfig, ViewMode, runtime};
+use math::{AvatarPose, Preset, SpatialConfig, ViewMode, runtime};
 use mod_api::{
     self, CameraPoseEvent, ClientHost, ClientTickPostEvent, ClipBlock, ClipFluid, Flow, Hooks,
-    KeyConflictContext, KeyRegistration, MenuBackgroundEvent, Registrar, RegistrationContext,
+    HumanoidPart, KeyConflictContext, KeyRegistration, MenuBackgroundEvent, PartPose, Registrar, RegistrationContext,
     ScreenClosingEvent, ScreenOpening, ScreenOpeningEvent, ScreenTransparentBackgroundEvent,
-    SettingChangedEvent, SettingSpec, SettingValue,
+    SetPlayerPoseEvent, SettingChangedEvent, SettingSpec, SettingValue,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -91,8 +91,10 @@ impl Setting {
     }
 }
 
-/// Every setting after `enabled` and `view_mode`, in the order the config page shows them.
+/// Every setting after `enabled`, `view_mode` and `preset`, in the order the config page shows them.
 const SETTINGS: &[Setting] = &[
+    Setting::toggle("show_inventory", "general", |c| &mut c.show_inventory),
+    Setting::toggle("show_containers", "general", |c| &mut c.show_containers),
     Setting::toggle("auto_scale_fov", "general", |c| &mut c.auto_scale_fov),
     Setting::toggle("subdivide", "general", |c| &mut c.subdivide),
     Setting::toggle("remove_backdrop", "appearance", |c| &mut c.remove_backdrop),
@@ -111,9 +113,20 @@ const SETTINGS: &[Setting] = &[
     Setting::range("screen_scale", "third_person", [0.5, 8.0, 0.05], |c| &mut c.screen_scale),
     Setting::range("parallax_yaw", "third_person", [0.0, 1.0, 0.01], |c| &mut c.parallax_yaw),
     Setting::range("parallax_pitch", "third_person", [0.0, 1.0, 0.01], |c| &mut c.parallax_pitch),
+    Setting::range("elytra_side_offset", "third_person", [-2.0, 2.0, 0.05], |c| &mut c.elytra_side_offset),
+    Setting::range("elytra_height_offset", "third_person", [-2.0, 2.0, 0.05], |c| &mut c.elytra_height_offset),
+    Setting::toggle("avatar_pose", "avatar", |c| &mut c.avatar_pose),
+    Setting::toggle("avatar_mirror_head", "avatar", |c| &mut c.avatar_mirror_head),
+    Setting::range("avatar_body_turn", "avatar", [-180.0, 180.0, 1.0], |c| &mut c.avatar_body_turn),
+    Setting::range("avatar_head_turn", "avatar", [-180.0, 180.0, 1.0], |c| &mut c.avatar_head_turn),
+    Setting::range("avatar_look_yaw", "avatar", [0.0, 90.0, 1.0], |c| &mut c.avatar_look_yaw),
+    Setting::range("avatar_look_pitch", "avatar", [0.0, 60.0, 1.0], |c| &mut c.avatar_look_pitch),
     Setting::range("fp_screen_distance", "first_person", [0.5, 5.0, 0.05], |c| &mut c.fp_screen_distance),
     Setting::range("fp_screen_scale", "first_person", [0.5, 6.0, 0.05], |c| &mut c.fp_screen_scale),
+    Setting::range("fp_screen_side_offset", "first_person", [-3.0, 3.0, 0.05], |c| &mut c.fp_screen_side_offset),
+    Setting::range("fp_screen_height_offset", "first_person", [-3.0, 3.0, 0.05], |c| &mut c.fp_screen_height_offset),
     Setting::range("fp_screen_yaw_offset", "first_person", [120.0, 240.0, 1.0], |c| &mut c.fp_screen_yaw_offset),
+    Setting::range("fp_screen_pitch_offset", "first_person", [-90.0, 90.0, 1.0], |c| &mut c.fp_screen_pitch_offset),
     Setting::range("fp_parallax_yaw", "first_person", [0.0, 1.0, 0.01], |c| &mut c.fp_parallax_yaw),
     Setting::range("fp_parallax_pitch", "first_person", [0.0, 1.0, 0.01], |c| &mut c.fp_parallax_pitch),
     Setting::range("transition_ms", "animations", [50.0, 1500.0, 10.0], |c| &mut c.transition_ms),
@@ -153,6 +166,10 @@ fn sync_all_settings(host: &dyn ClientHost, cfg: &mut SpatialConfig) {
             }
         }
     }
+    // Laid over the values above, which stay saved for when the preset is turned off.
+    if let Some(v) = host.setting_choice("preset") {
+        Preset::from_choice(v).apply(cfg);
+    }
 }
 
 #[mod_api::horizon_mod]
@@ -177,6 +194,20 @@ impl Hooks for SpatialGuiMod {
                 0,
             ),
         );
+        register_setting(
+            registrar,
+            "general",
+            SettingSpec::choice(
+                "preset",
+                label("preset"),
+                [
+                    "spatial_gui.preset.none",
+                    "spatial_gui.preset.instant",
+                    "spatial_gui.preset.facing_camera",
+                ],
+                0,
+            ),
+        );
         for setting in SETTINGS {
             let label = label(setting.key);
             let spec = match setting.field {
@@ -191,7 +222,7 @@ impl Hooks for SpatialGuiMod {
             };
             register_setting(registrar, setting.category, spec);
             // First-person rows always show: multiplayer uses them in Third Person mode too.
-            if setting.category == "third_person" {
+            if matches!(setting.category, "third_person" | "avatar") {
                 let _ = registrar.show_setting_when_choice(
                     setting.key,
                     "view_mode",
@@ -244,9 +275,10 @@ impl Hooks for SpatialGuiMod {
         _host: &dyn ClientHost,
         event: &mut ScreenOpeningEvent<'_>,
     ) -> Option<ScreenOpening> {
-        let is_container = event.new.menu.is_some()
-            || matches!(&*event.new.id, "inventory" | "creative");
+        let own_inventory = matches!(&*event.new.id, "inventory" | "creative");
+        let is_container = event.new.menu.is_some() || own_inventory;
         if let Ok(mut rt) = runtime().lock() {
+            rt.set_screen_kind(own_inventory);
             rt.set_container_open(is_container);
         }
         None
@@ -263,17 +295,21 @@ impl Hooks for SpatialGuiMod {
         let cur_type = host.camera_type();
         let level = host.local_player().and_then(|p| p.level(host));
         let allow_tp = level.is_some() && is_singleplayer_session(host);
+        let fall_flying = host.local_is_fall_flying();
         let override_res = match runtime().lock() {
-            Ok(mut rt) => rt.compute_camera_pose(
-                event.partial,
-                *event.position,
-                event.yaw,
-                event.pitch,
-                cur_type,
-                fov,
-                allow_tp,
-                |from, to| clip_camera_position(host, level, from, to),
-            ),
+            Ok(mut rt) => {
+                rt.set_fall_flying(fall_flying);
+                rt.compute_camera_pose(
+                    event.partial,
+                    *event.position,
+                    event.yaw,
+                    event.pitch,
+                    cur_type,
+                    fov,
+                    allow_tp,
+                    |from, to| clip_camera_position(host, level, from, to),
+                )
+            }
             Err(_) => return,
         };
         if let Some((pos, yaw, pitch, desired_type)) = override_res {
@@ -283,6 +319,29 @@ impl Hooks for SpatialGuiMod {
             if desired_type != cur_type {
                 host.set_camera_type(desired_type);
             }
+        }
+    }
+
+    fn set_player_pose(&self, host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
+        // Gliding and swimming lay the model down, where a turn about its axis would roll it.
+        if !event.who.local || host.local_is_fall_flying() || host.local_is_swimming() {
+            return;
+        }
+        let vanilla = AvatarPose {
+            body: event.player.body_yaw,
+            head_yaw: event.player.head_yaw,
+            head_pitch: event.player.pitch,
+        };
+        let Some(pose) = runtime().lock().ok().and_then(|mut rt| rt.avatar_pose(vanilla)) else {
+            return;
+        };
+        let mut root = event.pose.root().unwrap_or(PartPose::ZERO);
+        root.y_rot += (pose.body - vanilla.body).to_radians();
+        let _ = event.pose.set_root(root);
+        if let Some(mut head) = event.pose.get(HumanoidPart::Head) {
+            head.y_rot = pose.head_yaw.to_radians();
+            head.x_rot = pose.head_pitch.to_radians();
+            let _ = event.pose.set(HumanoidPart::Head, head);
         }
     }
 
