@@ -1,6 +1,6 @@
 id = "spatial_gui"
 name = "Spatial GUI"
-version = "0.1.5"
+version = "0.1.6"
 description = "Renders inventory and container screens as a 3D plane in the world with smooth third-person over-the-shoulder camera transitions. Horizon Rust port of Spatial GUI (MIT)."
 authors = ["liqttt"]
 license = "MIT"
@@ -13,12 +13,12 @@ capabilities = ["registries"]
 
 [native]
 game = "26.4.1"
-horizon = "0342a42bd8279d6d5ba4b06ef6f3271b797f5667"
+horizon = "0ee5716f88bfaa425dfff7755b64244b5e99f17d"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
 
 [[native.mixin]]
 id = "spatial_hud_head"
-target = "horizon_client::game::hud::Game::hud_into"
+target = "horizon_client::game::hud::Game::hud_layers_into"
 kind = "HEAD"
 helper = "src/mixins/hud_head.rs"
 bindings = [

@@ -373,7 +373,7 @@ impl Hooks for SpatialGuiMod {
     }
 }
 
-/// Called from `Game::hud_into` (`HEAD` mixin) to build the world plane and re-project `game.cursor`.
+/// Called from `Game::hud_layers_into` (`HEAD` mixin) to build the world plane and re-project `game.cursor`.
 pub fn on_hud_head(
     is_container_screen: bool,
     gui_w: f32,
